@@ -1,0 +1,40 @@
+# /etc/systemd/system/twinfi-portal.service
+#
+# Adapter WorkingDirectory et User a votre installation (le depot est suppose
+# clone dans /opt/twinfi-portal, utilisateur de service « twinfi ») :
+#   sudo sed -i "s|/opt/twinfi-portal|$PWD|g; s|User=twinfi|User=$USER|g" \
+#     /etc/systemd/system/twinfi-portal.service
+#
+# Puis :
+#   sudo systemctl daemon-reload && sudo systemctl enable --now twinfi-portal
+
+[Unit]
+Description=TwinFi - portail captif a tickets (openNDS FAS)
+Documentation=file:///opt/twinfi-portal/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=twinfi
+WorkingDirectory=/opt/twinfi-portal
+ExecStart=/usr/bin/env node server.js
+Restart=on-failure
+RestartSec=3
+
+# TWINFI_BIND=0.0.0.0 : les clients du Wi-Fi doivent joindre le portail.
+# TWINFI_SUDO=1 : le veilleur utilise `sudo -n ndsctl` (regle sudoers restreinte).
+Environment=TWINFI_PORT=2090
+Environment=TWINFI_BIND=0.0.0.0
+Environment=TWINFI_DATA=/var/lib/twinfi
+Environment=TWINFI_SUDO=1
+
+# Durcissement de base
+NoNewPrivileges=no
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/var/lib/twinfi /run/twinfi
+
+[Install]
+WantedBy=multi-user.target

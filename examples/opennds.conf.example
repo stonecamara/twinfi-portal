@@ -1,0 +1,41 @@
+# /etc/config/opennds — configuration de reference pour TwinFi (uci)
+#
+# Remplacer <cle-secrete> par le contenu de /var/lib/twinfi/secret.key.
+# Appliquer avec :
+#   sudo uci import opennds < examples/opennds.conf.example
+#   sudo uci commit opennds && sudo systemctl restart opennds
+
+config opennds 'setup'
+    option enabled '1'
+
+    # Interface du point d'acces (doit porter exactement ce nom)
+    option gatewayinterface 'wlo1_ap'
+
+    # Cle partagee avec le portail : identique a /var/lib/twinfi/secret.key
+    option faskey '<cle-secrete>'
+
+    # Page de connexion servie par server.js
+    option fasport '2090'
+    option faspath '/'
+
+    # Niveau 1 obligatoire : fournit le `hid` dont le portail derive `tok`.
+    # Au niveau 0, la page n'affiche aucun formulaire.
+    option fas_secure_enabled '1'
+
+    # Nom resolu localement vers la passerelle (dnsmasq : address=/status.client/...)
+    option gatewayfqdn 'status.client'
+    option fasremoteip '192.168.50.1'
+    option fasremotefqdn 'status.client'
+
+    option login_option_enabled '0'
+    option allow_preemptive_authentication '0'
+
+    # Ce qu'un client non authentifie peut joindre : DNS, DHCP, portail.
+    # Retirer 'allow tcp port 22' si l'acces SSH n'est pas voulu.
+    list users_to_router 'allow udp port 53'
+    list users_to_router 'allow tcp port 53'
+    list users_to_router 'allow udp port 67'
+    list users_to_router 'allow tcp port 22'
+    list users_to_router 'allow tcp port 80'
+    list users_to_router 'allow tcp port 443'
+    list users_to_router 'allow tcp port 2090'

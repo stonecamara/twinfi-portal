@@ -1,0 +1,27 @@
+# /etc/dnsmasq.d/twinfi.conf — DHCP et DNS du point d'acces TwinFi
+#
+# Ce fichier est reecrit a chaque `demarrer-partage.sh start` : utilisez-le comme
+# reference, pas comme source de verite.
+#
+# Apres modification : sudo systemctl restart dnsmasq
+
+interface=wlo1_ap
+dhcp-authoritative
+dhcp-range=192.168.50.10,192.168.50.100,255.255.255.0,12h
+
+# Passerelle et DNS annonces aux clients
+dhcp-option=3,192.168.50.1
+dhcp-option=6,192.168.50.1
+
+# URL de portail captif (RFC 8910) : aide Android et Windows a ouvrir la page
+dhcp-option=114,http://status.client/
+
+# Nom local du portail, resolu vers la passerelle
+address=/status.client/192.168.50.1
+
+# Serveurs amont : SANS eux, dnsmasq n'utilise que 127.0.0.53 (resolved), qu'il
+# ignore, et ne resout aucun nom externe. Consequence : la detection de portail
+# captif du telephone echoue et aucune notification n'apparait.
+# Remplacer 172.20.10.1 par la passerelle du reseau amont si elle differe.
+server=172.20.10.1
+server=1.1.1.1

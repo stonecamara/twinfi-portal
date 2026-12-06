@@ -1,0 +1,44 @@
+{
+  "name": "twinfi-portal",
+  "version": "1.0.0",
+  "description": "Portail captif Wi-Fi auto-heberge : acces par tickets prepayes a quota (openNDS FAS + Node.js + SQLite)",
+  "license": "MIT",
+  "private": false,
+  "type": "commonjs",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "keywords": [
+    "captive-portal",
+    "opennds",
+    "hotspot",
+    "wifi",
+    "tickets",
+    "vouchers",
+    "fas",
+    "self-hosted"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "selftest": "node selftest.js"
+  },
+  "files": [
+    "admin.js",
+    "config.js",
+    "custombinauth.sh",
+    "db.js",
+    "demarrer-partage.sh",
+    "diag.sh",
+    "fas.js",
+    "build-hostapd.sh",
+    "ndsctl.js",
+    "poller.js",
+    "public/",
+    "server.js",
+    "util.js",
+    "views.js",
+    "docs/",
+    "examples/"
+  ]
+}

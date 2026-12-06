@@ -1,0 +1,26 @@
+# Secrets : ne jamais publier
+secret.key
+*.key
+*.pem
+admin.pass
+*.env
+.env.*
+
+# Donnees locales
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+/var/
+data/
+
+# Binaires compiles et telecharges localement
+bin/
+node_modules/
+
+# Outils / editeurs
+*.log
+*.swp
+.DS_Store
+.vscode/
+.idea/
