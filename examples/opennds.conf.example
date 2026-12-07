@@ -1,41 +1,50 @@
-# /etc/config/opennds — configuration de reference pour TwinFi (uci)
+# Configuration de reference TwinFi pour openNDS
 #
-# Remplacer <cle-secrete> par le contenu de /var/lib/twinfi/secret.key.
-# Appliquer avec :
-#   sudo uci import opennds < examples/opennds.conf.example
-#   sudo uci commit opennds && sudo systemctl restart opennds
+# Debian/Ubuntu : copier les lignes utiles dans /etc/opennds/opennds.conf
+# (c'est le seul fichier que le binaire opennds lit ; /etc/config/opennds est
+# reserve a OpenWrt et n'a aucun effet ici).
+#
+# OpenWrt : transposer dans /etc/config/opennds (format uci).
+#
+# Remplacer <cle-secrete> par le contenu de /var/lib/twinfi/secret.key, puis :
+#   sudo systemctl restart opennds
+#
+# Verification : opennds, lance sans option, relit ce fichier au demarrage.
 
-config opennds 'setup'
-    option enabled '1'
+# --- Interface geree (doit porter exactement le nom de l'interface AP) ---
+GatewayInterface wlo1_ap
 
-    # Interface du point d'acces (doit porter exactement ce nom)
-    option gatewayinterface 'wlo1_ap'
+# --- Page de connexion servie par server.js ---
+login_option_enabled 0
+fasport 2090
+faspath /
+fasremoteip 192.168.50.1
+fasremotefqdn status.client
+gatewayfqdn status.client
 
-    # Cle partagee avec le portail : identique a /var/lib/twinfi/secret.key
-    option faskey '<cle-secrete>'
+# Niveau 1 obligatoire : fournit le `hid` dont le portail derive `tok`.
+# Au niveau 0, la page n'affiche aucun formulaire.
+fas_secure_enabled 1
 
-    # Page de connexion servie par server.js
-    option fasport '2090'
-    option faspath '/'
+# Cle partagee avec le portail : identique a /var/lib/twinfi/secret.key
+faskey <cle-secrete>
 
-    # Niveau 1 obligatoire : fournit le `hid` dont le portail derive `tok`.
-    # Au niveau 0, la page n'affiche aucun formulaire.
-    option fas_secure_enabled '1'
+# --- Regles pare-feu ---
+# Apres authentification : acces complet.
+FirewallRuleSet authenticated-users {
+}
 
-    # Nom resolu localement vers la passerelle (dnsmasq : address=/status.client/...)
-    option gatewayfqdn 'status.client'
-    option fasremoteip '192.168.50.1'
-    option fasremotefqdn 'status.client'
+FirewallRuleSet preauthenticated-users {
+}
 
-    option login_option_enabled '0'
-    option allow_preemptive_authentication '0'
-
-    # Ce qu'un client non authentifie peut joindre : DNS, DHCP, portail.
-    # Retirer 'allow tcp port 22' si l'acces SSH n'est pas voulu.
-    list users_to_router 'allow udp port 53'
-    list users_to_router 'allow tcp port 53'
-    list users_to_router 'allow udp port 67'
-    list users_to_router 'allow tcp port 22'
-    list users_to_router 'allow tcp port 80'
-    list users_to_router 'allow tcp port 443'
-    list users_to_router 'allow tcp port 2090'
+# Ce qu'un client non authentifie peut joindre : DNS, DHCP, portail.
+# Retirer 'port 22' et 'port 443' si l'administration n'est pas voulue depuis le Wi-Fi.
+FirewallRuleSet users-to-router {
+    FirewallRule allow udp port 53
+    FirewallRule allow tcp port 53
+    FirewallRule allow udp port 67
+    FirewallRule allow tcp port 22
+    FirewallRule allow tcp port 80
+    FirewallRule allow tcp port 443
+    FirewallRule allow tcp port 2090
+}

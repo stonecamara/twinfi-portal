@@ -53,15 +53,18 @@ peut pas lier à la session openNDS : sans `hid`, il n'y a rien à signer, donc 
 **Vérifier** :
 
 ```bash
-uci get opennds.setup.fas_secure_enabled    # doit afficher 1
+grep -E '^fas_secure_enabled' /etc/opennds/opennds.conf    # fas_secure_enabled 1
 ```
 
 **Correctif** :
 
 ```bash
-sudo uci set opennds.setup.fas_secure_enabled='1' && sudo uci commit opennds
+sudo sed -i '/^fas_secure_enabled[[:space:]]/d' /etc/opennds/opennds.conf
+echo 'fas_secure_enabled 1' | sudo tee -a /etc/opennds/opennds.conf
 sudo systemctl restart opennds
 ```
+
+(`demarrer-partage.sh start` force déjà cette valeur à chaque démarrage.)
 
 ---
 
@@ -76,15 +79,17 @@ modifié la configuration openNDS.
 **Vérifier** (les deux empreintes doivent être identiques) :
 
 ```bash
-sha256sum < /var/lib/twinfi/secret.key
-uci get opennds.setup.faskey | tr -d '\n' | sha256sum
+[ "$(sudo tr -d '\n' < /var/lib/twinfi/secret.key)" = \
+  "$(sudo awk '/^faskey /{print $2}' /etc/opennds/opennds.conf)" ] \
+  && echo "identiques" || echo "DIFFERENTES"
 ```
 
 **Correctif** :
 
 ```bash
 KEY=$(sudo cat /var/lib/twinfi/secret.key)
-sudo uci set opennds.setup.faskey="$KEY" && sudo uci commit opennds
+sudo sed -i '/^faskey[[:space:]]/d' /etc/opennds/opennds.conf
+echo "faskey $KEY" | sudo tee -a /etc/opennds/opennds.conf
 sudo systemctl restart opennds
 ```
 

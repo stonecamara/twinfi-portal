@@ -22,19 +22,27 @@ Si votre réseau amont utilise déjà `192.168.50.0/24`, changez la constante `G
 
 ```bash
 sudo apt update
-sudo apt install -y opennds dnsmasq iptables iw sqlite3 openssl git build-essential
+sudo apt install -y opennds dnsmasq iptables iw sqlite3 openssl git \
+  build-essential pkg-config libnl-3-dev libnl-genl-3-dev libssl-dev
 ```
 
-Node.js ≥ 22.5 est nécessaire (le projet utilise le module intégré `node:sqlite`) :
+Les quatre derniers paquets servent uniquement à compiler hostapd (étape 3) : sans les
+en-têtes `libnl`, la compilation s'arrête sur `netlink/genl/genl.h: No such file`.
+
+Node.js ≥ 22.5 est nécessaire (le projet utilise le module intégré `node:sqlite`). Les
+dépôts Ubuntu 24.04 ne proposent que Node 18, qui échoue au démarrage :
 
 ```bash
+node -v   # v22.5.0 ou plus ? sinon, installer Node 22 :
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
 node -v   # doit afficher v22.5.0 ou plus
 ```
 
 `weasyprint` est facultatif, uniquement pour l'export PDF des tickets :
 
 ```bash
-pipx install weasyprint   # ou sudo apt install weasyprint
+sudo apt install -y weasyprint   # ou : pipx install weasyprint
 ```
 
 ## 2. Récupérer le projet
@@ -96,36 +104,53 @@ Sans cette étape, mettez `TWINFI_SUDO=0` et lancez le portail en root : moins r
 
 ## 6. Configurer openNDS
 
-Reproduisez la configuration de référence [`examples/opennds.conf.example`](../examples/opennds.conf.example),
-en remplaçant `<cle-secrete>` par le contenu de `secret.key` :
+Sous Debian et Ubuntu, openNDS lit **`/etc/opennds/opennds.conf`** — un fichier plat au
+format `Cle valeur`, complété par des blocs `FirewallRuleSet`. Le format `uci`
+(`/etc/config/opennds`, commandes `uci set`) ne concerne que OpenWrt et n'a aucun effet ici.
+
+Écrivez les options TwinFi à la fin du fichier en remplaçant `<cle-secrete>` par le contenu
+de `secret.key` :
 
 ```bash
 KEY=$(sudo cat /var/lib/twinfi/secret.key)
+sudo cp /etc/opennds/opennds.conf /etc/opennds/opennds.conf.bak
+# supprime d'abord d'eventuelles valeurs precedentes (etape re-executable)
+sudo sed -i '/^\(login_option_enabled\|fasport\|faspath\|fas_secure_enabled\|gatewayfqdn\|fasremoteip\|fasremotefqdn\|faskey\)[[:space:]]/d' \
+  /etc/opennds/opennds.conf
+sudo tee -a /etc/opennds/opennds.conf >/dev/null <<EOF
 
-sudo uci set opennds.setup.enabled='1'
-sudo uci set opennds.setup.gatewayinterface='wlo1_ap'
-sudo uci set opennds.setup.faskey="$KEY"
-sudo uci set opennds.setup.fasport='2090'
-sudo uci set opennds.setup.faspath='/'
-sudo uci set opennds.setup.fas_secure_enabled='1'
-sudo uci set opennds.setup.gatewayfqdn='status.client'
-sudo uci set opennds.setup.fasremoteip='192.168.50.1'
-sudo uci set opennds.setup.fasremotefqdn='status.client'
-sudo uci set opennds.setup.login_option_enabled='0'
-sudo uci set opennds.setup.allow_preemptive_authentication='0'
-
-sudo uci -q delete opennds.setup.users_to_router
-for p in 'allow udp port 53' 'allow tcp port 53' 'allow udp port 67' \
-         'allow tcp port 22' 'allow tcp port 80' 'allow tcp port 443' \
-         'allow tcp port 2090'; do
-  sudo uci add_list opennds.setup.users_to_router="$p"
-done
-sudo uci commit opennds
+# --- TwinFi ---
+login_option_enabled 0
+fasport 2090
+faspath /
+fas_secure_enabled 1
+gatewayfqdn status.client
+fasremoteip 192.168.50.1
+fasremotefqdn status.client
+faskey $KEY
+EOF
+grep -cE '^(faskey|fasport)[[:space:]]' /etc/opennds/opennds.conf   # doit afficher 2
 ```
 
-Trois options sont indispensables au bon fonctionnement : `fas_secure_enabled=1` (sinon la
+Puis l'interface gérée : la ligne `GatewayInterface` existe déjà, souvent commentée et
+réglée sur `br-lan`. Décommentez-la et mettez le nom de votre interface AP :
+
+```bash
+sudo sed -i 's/^#\?GatewayInterface .*/GatewayInterface wlo1_ap/' /etc/opennds/opennds.conf
+grep -n '^GatewayInterface' /etc/opennds/opennds.conf     # GatewayInterface wlo1_ap
+```
+
+Vérifiez les règles `users-to-router` du fichier : elles doivent autoriser DNS (53, udp et
+tcp), DHCP (67), le portail (2090) et, si vous voulez administrer depuis le Wi-Fi, 22 et 443.
+
+```bash
+sed -n '/FirewallRuleSet users-to-router/,/^}/p' /etc/opennds/opennds.conf
+```
+
+Trois options sont indispensables au bon fonctionnement : `fas_secure_enabled 1` (sinon la
 page du portail n'affiche aucun formulaire), `faskey` identique à `secret.key` (sinon
-« Token is invalid ») et `gatewayinterface` = nom exact de l'interface AP.
+« Token is invalid ») et `GatewayInterface` = nom exact de l'interface AP. Le fichier complet
+de référence est [`examples/opennds.conf.example`](../examples/opennds.conf.example).
 
 ## 7. Brancher le BinAuth
 

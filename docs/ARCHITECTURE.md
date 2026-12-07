@@ -157,6 +157,6 @@ settings(k, v)
 | `/var/log/twinfi-hotspot.log` | journal hostapd |
 | `/etc/dnsmasq.d/twinfi.conf` | DHCP/DNS de l'AP |
 | `/etc/NetworkManager/conf.d/99-twinfi-unmanaged.conf` | `wlo1_ap` hors de portée de NetworkManager |
-| `/etc/config/opennds` | configuration openNDS (uci) |
+| `/etc/opennds/opennds.conf` | configuration openNDS (options FAS, interface gérée) |
 
 Rien de tout cela n'est versionné : voir `.gitignore`.

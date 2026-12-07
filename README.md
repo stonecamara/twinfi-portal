@@ -102,8 +102,13 @@ Résumé :
 git clone https://github.com/<votre-compte>/twinfi-portal.git
 cd twinfi-portal
 
-# 1. Dependances
-sudo apt install -y opennds dnsmasq iptables iw sqlite3 openssl
+# 1. Dependances (les en-tetes libnl servent a compiler hostapd)
+sudo apt install -y opennds dnsmasq iptables iw sqlite3 openssl git \
+  build-essential pkg-config libnl-3-dev libnl-genl-3-dev libssl-dev
+
+# Node.js >= 22.5 (Ubuntu 24.04 ne fournit que Node 18) :
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs && node -v
 
 # 2. hostapd corrige (obligatoire sur les cartes Intel, cf. Limites connues)
 bash build-hostapd.sh
@@ -118,8 +123,9 @@ sudo chmod 755 /usr/lib/opennds/custombinauth.sh
 # 4. Premiere execution : cree le portail, la cle FAS et le mot de passe admin
 node server.js
 
-# 5. openNDS : reprendre la config de examples/opennds.conf.example,
-#    notamment faskey = contenu de /var/lib/twinfi/secret.key, puis :
+# 5. openNDS lit /etc/opennds/opennds.conf (format uci = OpenWrt uniquement) :
+#    y reporter les options de examples/opennds.conf.example, dont
+#    faskey = contenu de /var/lib/twinfi/secret.key, puis :
 sudo bash demarrer-partage.sh start
 ```
 

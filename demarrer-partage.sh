@@ -194,9 +194,21 @@ EOF
   # Le portail implemente le mode "hid" (tok = sha256(hid + faskey)) : il faut
   # donc fas_secure_enabled = 1. En mode 0 openNDS n'envoie aucun hid, le
   # portail ne decode rien et n'affiche pas de formulaire de ticket.
-  if [[ "$(uci -q get opennds.setup.fas_secure_enabled 2>/dev/null)" != "1" ]]; then
-    uci set opennds.setup.fas_secure_enabled='1' && uci commit opennds \
-      && echo "[*] openNDS : mode hid (niveau 1) applique"
+  # OpenWrt : commande uci. Debian/Ubuntu : fichier plat /etc/opennds/opennds.conf.
+  local NDS_CONF=/etc/opennds/opennds.conf
+  if command -v uci >/dev/null 2>&1 && uci -q get opennds.setup >/dev/null 2>&1; then
+    if [[ "$(uci -q get opennds.setup.fas_secure_enabled)" != "1" ]]; then
+      uci set opennds.setup.fas_secure_enabled='1' && uci commit opennds \
+        && echo "[*] openNDS : mode hid (niveau 1) applique"
+    fi
+  elif [[ -f "$NDS_CONF" ]]; then
+    if ! grep -qE '^fas_secure_enabled[[:space:]]+1[[:space:]]*$' "$NDS_CONF"; then
+      sed -i '/^fas_secure_enabled[[:space:]]/d' "$NDS_CONF"
+      printf 'fas_secure_enabled 1\n' >> "$NDS_CONF"
+      echo "[*] openNDS : mode hid (niveau 1) applique"
+    fi
+  else
+    echo "[!] configuration openNDS introuvable : verifier fas_secure_enabled manuellement"
   fi
 
   # openNDS doit redecouvrir l'interface
